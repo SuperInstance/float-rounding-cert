@@ -17,6 +17,28 @@ fn main() {
         "distinct_bit_patterns / orderings_tested = {}",
         campaign.distinct.as_ratio()
     );
+    let r2 = float_rounding_cert::r2_fixture();
+    println!("{}", float_rounding_cert::r2::summary_line(&r2));
+    match float_rounding_cert::testfloat_compare() {
+        Ok(tf) => {
+            println!(
+                "testfloat_result_bits_agree / cases_checked = {}",
+                tf.bits_agree.as_ratio()
+            );
+            println!(
+                "testfloat_flag_agree / cases_checked = {}",
+                tf.flags_agree.as_ratio()
+            );
+        }
+        Err(e) => {
+            eprintln!("TestFloat arm: {e}");
+            std::process::exit(1);
+        }
+    }
+    for count in float_rounding_cert::counts() {
+        println!("{} {}", count.id, count.as_ratio());
+    }
+    println!("gpu_replay={}", float_rounding_cert::GPU_REPLAY);
     for obs in &campaign.orderings {
         println!(
             "{} {} bits={:08x} float32_ulp_from_O0={}",

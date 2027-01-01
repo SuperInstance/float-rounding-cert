@@ -1,11 +1,18 @@
-# float-rounding-cert 0.1.0 — RESULTS
+# float-rounding-cert 0.2.0 — RESULTS
 
-Unpublished. `publish = false`. Nothing was published. Main was not touched.
+Unpublished candidate. Root gates and publishes. crates.io still serves
+float-rounding-cert 0.1.0. Main was not touched.
 
 ## 0. Pre-registration
 
-PREREG.md sha256 `55881abcb1916cdf4866f622dc91e46a8475ca07dd8d65da92d646efffdf0ed3`,
-frozen before any of O2–O20 was evaluated. The kill text was not re-tuned.
+0.1.0 `PREREG.md` sha256
+`55881abcb1916cdf4866f622dc91e46a8475ca07dd8d65da92d646efffdf0ed3`,
+unchanged.
+
+0.2.0 `PRE-REGISTRATION.md` sha256
+`a95697c5a4a1646cd067030a5ebd0aa256adaad020a778c37881e82547819e3c`,
+frozen 2027-01-01T02:25:32Z before the first candidate `cargo test`.
+The kill text was not re-tuned.
 
 Honest default: **claim A** (validity / reproducibility-per-FLOP).
 Claim B is not the result.
@@ -14,13 +21,18 @@ Claim B is not the result.
 
 | gate | result |
 |---|---|
-| `cargo test` | 24 / 24 passed (2 unit, 20 integration, 2 doctest) |
-| `cargo clippy --all-targets -- -D warnings` | clean |
-| `cargo fmt --check` | clean |
-| MSRV `rustup run 1.75.0 cargo test` | 24 / 24 passed |
+| `cargo test --locked` on stable rustc 1.99.1 | 33 / 33 (2 unit, 20 published integration, 9 additive, 2 doctest) |
+| published suite inside that run | 24 / 24 |
+| `cargo +1.75.0 test --locked` | 33 / 33 |
+| MSRV debug TestFloat bits | 46464 / 46464 |
+| MSRV debug TestFloat flags | 46464 / 46464 |
+| `cargo +1.101.0 clippy --all-targets --locked -- -D warnings` | clean |
+| `cargo +1.101.0 fmt --check` | clean |
+| lock format | v3 |
 | `#![forbid(unsafe_code)]` | present |
-| third-party crates | 0; tree is determinism-cert 0.1.3, fidelity-cert 0.1.2, interval-core 0.1.3, honest-core 0.1.2 |
-| `examples/summary.rs` | ACCEPT; prints 8/21 |
+| third-party crates | 0 |
+
+MSRV cargo read the v3 lock. The lock was not moved aside.
 
 ## 2. Measured campaign
 
@@ -76,17 +88,93 @@ Enclosure of the 21 observations: `[-2523938684928, -2523936063488]` at
 scale `2^{-32}`. Sequential rounding-bound width: `217909857390564` scale
 units. The observation span is inside that bound.
 
-## 3. What was not re-run
+## 3. Second fixture R2
 
-- GPU E4 replay: CouldNotLook this session. The house GPU lock was held
-  by other lanes. CPU O0/O1 bits match the recorded GPU bits
-  `c412e99c` / `c412e998`.
-- TestFloat Arm T: not run. This crate's discriminating control is
-  Arm O / Arm C.
-- FLOPs: unmeasured. Claim A work units are orderings re-derived 21 / 21.
+[measured] Seed `0xA11CE000F10A7002`, n = 1,048,576, same SplitMix64
+generator. Order A sequential left-to-right. Order B pairwise balanced
+tree. Seed and orders were frozen before the bits were seen.
 
-## 4. Kill status
+| metric | value |
+|---|---|
+| order A bits | `44f6c418` |
+| order B bits | `44f6c41d` |
+| r2_orders_differing_from_reference / 2 | **1 / 2** |
+| r2_distinct_bit_patterns / 2 | **2 / 2** |
 
-K-CTRL, K-O1, K-O2, K-O3, K-O4, K-R1, K-S1, K-S2, K-S3, K-S4, K-A1:
-**NOT TRIGGERED** on the genuine record. The kill tests refuse the
-corresponding forgeries.
+R2 discriminated on this seed. The E4 fractions stayed 8/21 and 6/21.
+
+## 4. TestFloat arm
+
+[measured] Berkeley TestFloat Release 3e and SoftFloat Release 3e, built
+with gcc 15.2.0 in `Linux-x86_64-GCC`. Generator:
+`testfloat_gen -rnear_even -level 1 f32_add`. Defaults kept: seed 1,
+tininess after rounding. Zip sha256 values and the compile flags are in
+`vectors/TESTFLOAT.md`. Pinned file sha256
+`87c2353f06ab62420b928f1ac2ed8af90c981a2cbccdc9e60aef6cd393c236aa`.
+Cases checked: 46464 / 46464. No case was dropped.
+
+| profile | result bits agree | flags agree |
+|---|---|---|
+| debug, the `cargo test` profile, stable 1.99.1 | **46464 / 46464** | **46464 / 46464** |
+| release, stable 1.99.1 | **46398 / 46464** | **46464 / 46464** |
+
+The release disagreements were NaN payloads: 66 / 46464. Non-NaN
+disagreements: 0 / 46464. The planted wrong vector, case 0 with the
+expected low bit flipped, FAILed 1 / 1.
+
+Flag agreement uses a software observer of the default IEEE flags implied
+by the operands. Safe Rust does not expose hardware exception flags.
+
+## 5. FLOP counts
+
+[measured] One executed binary32 addition is one FLOP. Each count is
+printed with the same count as denominator. The canonical seven-line
+record, derived twice, was byte-identical 2 / 2.
+
+| id | flops / additions_counted |
+|---|---|
+| F-O0 | 1049864 / 1049864 |
+| F-O1 | 1049864 / 1049864 |
+| F-O2 | 1048576 / 1048576 |
+| F-O3 | 1048576 / 1048576 |
+| F-O4 | 1048575 / 1048575 |
+| F-R2A | 1048576 / 1048576 |
+| F-R2B | 1048575 / 1048575 |
+
+These counts are claim A work units. They are not a claim-B result.
+
+## 6. Wrong-rounding fixture
+
+[measured] E4 sequential bits `c412e99c`. Planted bits `c412e99d`.
+Bitwise decision FAIL, certifiable 1 / 1. Forged PASS refused 1 / 1.
+
+## 7. GPU replay
+
+GPU E4 replay: **CouldNotLook**. A resident process was using the device.
+No GPU bits were invented. CPU O0/O1 bits match the recorded GPU pair
+`c412e99c` / `c412e998`.
+
+## 8. What stayed [design]
+
+- GPU E4 replay, until the device is free for this lane.
+- A hardware `fenv` read of Rust exception flags.
+- Arms M and I from the scout note.
+- Full IEEE 754-2019 conformance, compiler correctness, and hardware
+  correctness.
+
+## 9. Kill status
+
+K-LEGACY 24 / 24. K-CTRL 8 / 21 and 6 / 21, both denominators printed.
+K-WRONG planted FAIL 1 / 1, forged PASS refused 1 / 1. K-FLOP identical
+re-derivations 2 / 2. K-R2 orders decided 2 / 2, rates 1 / 2 and 2 / 2.
+K-TF debug bits 46464 / 46464, flags 46464 / 46464, planted vector FAIL
+1 / 1. K-GPU CouldNotLook. The 0.1.0 kills K-O1, K-O2, K-O3, K-O4, K-R1,
+K-S1, K-S2, K-S3, K-S4, K-A1 stayed NOT TRIGGERED on the genuine record.
+
+## 10. Fmt and clippy
+
+`cargo +1.101.0 fmt` rewrote import order and line breaks in
+`src/certificate.rs` and `tests/arms_020.rs`. Behavior was unchanged.
+`src/r2.rs` counted `a != a` for the reference order; clippy 1.101 denied
+that equal-operand comparison. The count is now `b != a`, which is the
+same number: the reference never differs from itself.

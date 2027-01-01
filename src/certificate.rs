@@ -12,13 +12,17 @@ use crate::e4::{
     campaign, generate_inputs, Campaign, ORDERINGS_TESTED, RECORDED_CHUNKED_BITS,
     RECORDED_FIXED_BITS, RECORDED_INPUT_DIGEST,
 };
+use crate::flops::{counted_bits, counts, derive_twice};
+use crate::r2::fixture as r2_fixture;
 use crate::residual::{
     check_enclosure, dyadic_expansion_digest, exact_sums, observation_enclosure,
     sequential_rounding_bound_width, SCALE_BITS,
 };
 use crate::spec::{refuses_overclaim, SchedulePin, Spec};
+use crate::testfloat::compare as testfloat_compare;
 use crate::verdict::{ClaimClass, Derivation, Rate};
-use crate::PREREG_SHA256;
+use crate::wrong::{fixture as wrong_fixture, forged_pass_refused};
+use crate::{GPU_REPLAY, PREREG_020_SHA256, PREREG_SHA256};
 
 pub use crate::verdict::Report;
 
@@ -436,7 +440,7 @@ fn build_document(campaign: &Campaign) -> Result<Json, String> {
                 Json::Str("Hardware correctness is not established.".into()),
                 Json::Str("One card, one input, until remeasured.".into()),
                 Json::Str("interval-core endpoints are integers; the enclosure is in a named scaled domain.".into()),
-                Json::Str("determinism-cert 0.1.3 returns E070 on f32/f64 abs.".into()),
+                Json::Str("determinism-cert 0.1.4 returns E070 on f32/f64 abs.".into()),
                 Json::Str("fidelity-cert certify_block is a GGUF block certificate, not a reduction certificate.".into()),
                 Json::Str("Understanding-per-compute is not claimed. Default is claim A.".into()),
             ]),
@@ -457,10 +461,153 @@ fn build_document(campaign: &Campaign) -> Result<Json, String> {
                 ),
                 (
                     "flops".into(),
-                    Json::Str("unmeasured".into()),
+                    Json::Str(flop_claim_text()?),
                 ),
             ]),
         ),
+        ("prereg_020_sha256".into(), Json::Str(PREREG_020_SHA256.into())),
+        ("arms_020".into(), arms_020_json()?),
+    ]))
+}
+
+fn flop_claim_text() -> Result<String, String> {
+    let counts = counts();
+    let mut parts = Vec::new();
+    for count in &counts {
+        parts.push(format!("{} {}", count.id, count.as_ratio()));
+    }
+    Ok(parts.join("; "))
+}
+
+fn arms_020_json() -> Result<Json, String> {
+    let r2 = r2_fixture();
+    let (record_a, record_b) = derive_twice();
+    if record_a != record_b {
+        return Err("K-FLOP: the two FLOP records differ".into());
+    }
+    let tf = testfloat_compare()?;
+    let wrong = wrong_fixture();
+    if wrong.decision != crate::verdict::ClaimClass::Fail {
+        return Err("K-WRONG: planted wrong-rounding bits did not FAIL".into());
+    }
+    if !forged_pass_refused(&wrong) {
+        return Err("K-WRONG: forged PASS on the planted bits was not refused".into());
+    }
+    let bits = counted_bits();
+    let named = [
+        crate::e4::reduce_fixed(&crate::e4::generate_inputs()).to_bits(),
+        crate::e4::reduce_chunked(&crate::e4::generate_inputs()).to_bits(),
+        crate::e4::reduce_sequential(&crate::e4::generate_inputs()).to_bits(),
+        crate::e4::reduce_reverse(&crate::e4::generate_inputs()).to_bits(),
+        crate::e4::reduce_pairwise(&crate::e4::generate_inputs()).to_bits(),
+        crate::e4::reduce_sequential(&crate::r2::generate_r2()).to_bits(),
+        crate::e4::reduce_pairwise(&crate::r2::generate_r2()).to_bits(),
+    ];
+    if bits != named {
+        return Err("FLOP counters disagree with the named reduction bits".into());
+    }
+
+    let mut flop_json = Vec::new();
+    for count in counts() {
+        flop_json.push(Json::Obj(vec![
+            ("id".into(), Json::Str(count.id.to_string())),
+            ("flops".into(), Json::Str(count.flops.to_string())),
+            (
+                "flops_over_additions_counted".into(),
+                Json::Str(count.as_ratio()),
+            ),
+        ]));
+    }
+
+    Ok(Json::Obj(vec![
+        (
+            "r2".into(),
+            Json::Obj(vec![
+                (
+                    "seed".into(),
+                    Json::Str(format!("{:016x}", crate::r2::R2_SEED)),
+                ),
+                ("n".into(), Json::Int(crate::e4::N as i128)),
+                (
+                    "order_a".into(),
+                    Json::Str("sequential-left-to-right".into()),
+                ),
+                ("order_b".into(), Json::Str("pairwise-balanced-tree".into())),
+                (
+                    "order_a_bits".into(),
+                    Json::Str(crate::bits::hex8(r2.order_a_bits)),
+                ),
+                (
+                    "order_b_bits".into(),
+                    Json::Str(crate::bits::hex8(r2.order_b_bits)),
+                ),
+                (
+                    "r2_orders_differing_from_reference_over_2".into(),
+                    Json::Str(r2.differing.as_ratio()),
+                ),
+                (
+                    "r2_distinct_bit_patterns_over_2".into(),
+                    Json::Str(r2.distinct.as_ratio()),
+                ),
+            ]),
+        ),
+        (
+            "flops".into(),
+            Json::Obj(vec![
+                ("record".into(), Json::Str(record_a)),
+                ("rederived_twice_identical".into(), Json::Bool(true)),
+                ("counts".into(), Json::Arr(flop_json)),
+            ]),
+        ),
+        (
+            "testfloat".into(),
+            Json::Obj(vec![
+                (
+                    "generator".into(),
+                    Json::Str("testfloat_gen -rnear_even -level 1 f32_add".into()),
+                ),
+                (
+                    "vectors_sha256".into(),
+                    Json::Str(crate::testfloat::VECTORS_SHA256.into()),
+                ),
+                (
+                    "testfloat_result_bits_agree".into(),
+                    Json::Str(tf.bits_agree.as_ratio()),
+                ),
+                (
+                    "testfloat_flag_agree".into(),
+                    Json::Str(tf.flags_agree.as_ratio()),
+                ),
+                ("cases_checked".into(), Json::Str(tf.cases.to_string())),
+                (
+                    "planted_wrong_vector_fail".into(),
+                    Json::Str(tf.planted_fail.as_ratio()),
+                ),
+                (
+                    "flag_observer".into(),
+                    Json::Str(
+                        "software IEEE flags from the operands; safe Rust has no fenv read".into(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "wrong_rounding".into(),
+            Json::Obj(vec![
+                (
+                    "pinned_bits".into(),
+                    Json::Str(crate::bits::hex8(wrong.pinned_bits)),
+                ),
+                (
+                    "planted_bits".into(),
+                    Json::Str(crate::bits::hex8(wrong.planted_bits)),
+                ),
+                ("decision".into(), Json::Str(wrong.decision.as_str().into())),
+                ("certifiable".into(), Json::Bool(true)),
+                ("forged_pass_refused".into(), Json::Bool(true)),
+            ]),
+        ),
+        ("gpu_replay".into(), Json::Str(GPU_REPLAY.into())),
     ]))
 }
 
@@ -869,7 +1016,7 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
                         if report.ok && report.decision.as_deref() == Some("PASS") {
                             return Err(refuse(
                                 Refusal::UncertifiedClaim,
-                                "K-S2: f32/f64 abs PASS is refused; determinism-cert 0.1.3 returns E070",
+                                "K-S2: f32/f64 abs PASS is refused; determinism-cert 0.1.4 returns E070",
                             ));
                         }
                         return Err(refuse(
@@ -991,6 +1138,8 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
         ));
     }
 
+    verify_arms_020(document)?;
+
     Ok(Derivation {
         device: DEVICE.to_string(),
         pinned_class: ClaimClass::Bitwise,
@@ -1007,7 +1156,7 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
         claim_a: CLAIM_A.to_string(),
         notes: vec![
             "FAIL of the unpinned bitwise claim is a certifiable result".into(),
-            "FLOPs unmeasured; work units are orderings re-derived / 21".into(),
+            "FLOP counts are claim A work units, printed with denominators; claim B is not claimed".into(),
             format!(
                 "E4 recorded pair {} vs {}, 4 float32 ulps, previously 1/2; this campaign denominator is 21",
                 hex8(RECORDED_FIXED_BITS),
@@ -1015,6 +1164,152 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
             ),
         ],
     })
+}
+
+fn verify_arms_020(document: &Json) -> Result<(), RefusalInfo> {
+    let prereg = stored_str(document, &["prereg_020_sha256"])?;
+    if prereg != PREREG_020_SHA256 {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "0.2.0 prereg digest does not match the frozen PRE-REGISTRATION.md",
+        ));
+    }
+    let gpu = stored_str(document, &["arms_020", "gpu_replay"])?;
+    if gpu != GPU_REPLAY {
+        return Err(refuse(
+            Refusal::UncertifiedClaim,
+            "K-GPU: GPU replay must stay CouldNotLook; no GPU bits are invented",
+        ));
+    }
+
+    let r2 = r2_fixture();
+    let stored_a = stored_str(document, &["arms_020", "r2", "order_a_bits"])?;
+    let stored_b = stored_str(document, &["arms_020", "r2", "order_b_bits"])?;
+    if stored_a != crate::bits::hex8(r2.order_a_bits)
+        || stored_b != crate::bits::hex8(r2.order_b_bits)
+    {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "R2 stored bits disagree with the re-derived fixture",
+        ));
+    }
+    let diff = stored_str(
+        document,
+        &[
+            "arms_020",
+            "r2",
+            "r2_orders_differing_from_reference_over_2",
+        ],
+    )?;
+    let dist = stored_str(
+        document,
+        &["arms_020", "r2", "r2_distinct_bit_patterns_over_2"],
+    )?;
+    if diff != r2.differing.as_ratio() || dist != r2.distinct.as_ratio() {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "R2 rates disagree with the re-derived fixture",
+        ));
+    }
+    if !diff.ends_with("/2") || !dist.ends_with("/2") {
+        return Err(refuse(
+            Refusal::Malformed,
+            "K-R2: an R2 rate lacks the denominator 2",
+        ));
+    }
+
+    let (record_a, record_b) = derive_twice();
+    if record_a != record_b {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "K-FLOP: the two FLOP records differ",
+        ));
+    }
+    let stored_record = stored_str(document, &["arms_020", "flops", "record"])?;
+    if stored_record != record_a {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "stored FLOP record disagrees with the re-derived counts",
+        ));
+    }
+    let stored_counts = document
+        .get("arms_020")
+        .and_then(|a| a.get("flops"))
+        .and_then(|f| f.get("counts"))
+        .and_then(|c| c.as_array())
+        .ok_or_else(|| refuse(Refusal::Malformed, "FLOP counts are missing"))?;
+    let derived_counts = counts();
+    if stored_counts.len() != derived_counts.len() {
+        return Err(refuse(
+            Refusal::Malformed,
+            "K-FLOP: a FLOP count is missing",
+        ));
+    }
+    for (stored, derived) in stored_counts.iter().zip(derived_counts.iter()) {
+        let ratio = stored
+            .get("flops_over_additions_counted")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        if ratio != derived.as_ratio() || !ratio.contains('/') {
+            return Err(refuse(
+                Refusal::Malformed,
+                format!("K-FLOP: {} is printed without its denominator", derived.id),
+            ));
+        }
+    }
+    let _ = counted_bits();
+
+    let tf = testfloat_compare().map_err(|e| refuse(Refusal::Inconsistent, e))?;
+    let bits = stored_str(
+        document,
+        &["arms_020", "testfloat", "testfloat_result_bits_agree"],
+    )?;
+    let flags = stored_str(document, &["arms_020", "testfloat", "testfloat_flag_agree"])?;
+    let cases = stored_str(document, &["arms_020", "testfloat", "cases_checked"])?;
+    if bits != tf.bits_agree.as_ratio() || flags != tf.flags_agree.as_ratio() {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            "stored TestFloat rates disagree with the re-derived comparison",
+        ));
+    }
+    if cases != tf.cases.to_string() || !bits.contains('/') || !flags.contains('/') {
+        return Err(refuse(
+            Refusal::Malformed,
+            "K-TF: a TestFloat rate lacks its denominator",
+        ));
+    }
+    let planted = stored_str(
+        document,
+        &["arms_020", "testfloat", "planted_wrong_vector_fail"],
+    )?;
+    if planted != "1/1" || tf.planted_fail.as_ratio() != "1/1" {
+        return Err(refuse(
+            Refusal::UncertifiedClaim,
+            "K-TF: the planted wrong TestFloat vector did not FAIL",
+        ));
+    }
+
+    let wrong = wrong_fixture();
+    let decision = stored_str(document, &["arms_020", "wrong_rounding", "decision"])?;
+    if decision != "FAIL" || wrong.decision != crate::verdict::ClaimClass::Fail {
+        return Err(refuse(
+            Refusal::UncertifiedClaim,
+            "K-WRONG: planted wrong-rounding bits did not FAIL as a certifiable result",
+        ));
+    }
+    let forged = document
+        .get("arms_020")
+        .and_then(|a| a.get("wrong_rounding"))
+        .and_then(|w| w.get("forged_pass_refused"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if !forged || !forged_pass_refused(&wrong) {
+        return Err(refuse(
+            Refusal::UncertifiedClaim,
+            "K-WRONG: a forged PASS on the planted bits was not refused",
+        ));
+    }
+    Ok(())
 }
 
 /// Verify a certificate by re-deriving every verdict.

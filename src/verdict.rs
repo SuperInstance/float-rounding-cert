@@ -190,6 +190,17 @@ fn summarise(d: &Derivation) -> String {
         "claim A work units: orderings re-derived {}\n",
         d.work_units.as_ratio()
     ));
+    let r2 = crate::r2::fixture();
+    out.push_str(&crate::r2::summary_line(&r2));
+    out.push('\n');
+    if let Ok(tf) = crate::testfloat::compare() {
+        out.push_str(&format!(
+            "testfloat_result_bits_agree / cases_checked = {}; testfloat_flag_agree / cases_checked = {}\n",
+            tf.bits_agree.as_ratio(),
+            tf.flags_agree.as_ratio()
+        ));
+    }
+    out.push_str(&format!("gpu E4 replay: {}\n", crate::GPU_REPLAY));
     out.push_str(&format!("honest default: {}\n", d.claim_a));
     for note in &d.notes {
         out.push_str(&format!("note: {note}\n"));
