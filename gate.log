@@ -1,0 +1,158 @@
+ROOTGATE float-rounding-cert msrv=1.75.0 feat=none src=/home/proart/tmp/prose-sweep-float-rounding-cert/candidate
+--- prereg sidecars
+--- prereg md hashes
+a95697c5a4a1646cd067030a5ebd0aa256adaad020a778c37881e82547819e3c  PRE-REGISTRATION.md
+=== stable_test
+   Compiling interval-core v0.1.4
+   Compiling honest-core v0.1.2
+   Compiling fidelity-cert v0.1.2
+   Compiling determinism-cert v0.1.4
+   Compiling float-rounding-cert v0.2.1 (/home/proart/tmp/rootgate/float-rounding-cert)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.85s
+     Running unittests src/lib.rs (target/debug/deps/float_rounding_cert-37acc6278d77db24)
+
+running 2 tests
+test bits::tests::e4_orders_differ_by_four_float32_ulps ... ok
+test bits::tests::hex_width_canonicalises_the_e4_words ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/measure.rs (target/debug/deps/float_rounding_cert_measure-24eb74313eea1aa4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/arms_020.rs (target/debug/deps/arms_020-662cd27e7a886e80)
+
+running 9 tests
+test prereg_020_digest_matches_the_frozen_file ... ok
+test k_wrong_planted_fixture_fails_and_forged_pass_is_refused ... ok
+test k_r2_second_fixture_is_decided_with_denominators ... ok
+test k_flop_counts_rederived_twice_are_byte_identical ... ok
+test k_tf_every_pinned_case_is_compared_and_the_planted_vector_fails ... ok
+test k_ctrl_e4_control_still_discriminates_with_both_denominators ... ok
+test a_forged_gpu_replay_pass_is_refused ... ok
+test k_gpu_replay_stays_could_not_look ... ok
+test the_020_certificate_rederives ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.76s
+
+     Running tests/certificate.rs (target/debug/deps/certificate-0434dd2947100ff5)
+
+running 20 tests
+test hex_width_is_not_a_device_disagreement ... ok
+test prereg_digest_matches_the_frozen_file ... ok
+test the_crate_forbids_unsafe_code_and_declares_its_msrv ... ok
+test k_o4_a_vacuous_enclosure_is_refused ... ok
+test the_seeds_reproduce_the_e4_input_and_the_two_documented_orders ... ok
+test pinned_arm_envelope_opens ... ok
+test a_tampered_integrity_digest_is_refused ... ok
+test a_missing_spec_field_is_refused ... ok
+test k_a1_claim_b_as_the_result_is_refused ... ok
+test k_s4_certify_block_cited_as_a_reduction_certificate_is_refused ... ok
+test k_s1_ieee_full_conformance_wording_is_refused ... ok
+test k_s2_an_f32_abs_arm_is_refused ... ok
+test k_o1_a_bitwise_pass_on_the_unpinned_pair_is_refused ... ok
+test stored_order_sensitivity_without_rederivation_is_refused ... ok
+test k_s3_an_unscaled_enclosure_is_refused ... ok
+test k_ctrl_the_e4_control_must_discriminate ... ok
+test the_genuine_record_verifies_and_the_control_fails_bitwise ... ok
+test k_o2_order_sensitivity_without_the_frozen_denominator_is_refused ... ok
+test k_o3_float64_ulps_are_refused_as_float32_ulps ... ok
+test k_r1_hex_width_is_canonical_and_a_real_disagreement_is_kept ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.95s
+
+   Doc-tests float_rounding_cert
+
+running 2 tests
+test src/lib.rs - (line 28) ... ok
+test src/lib.rs - ReadmeDoctests (line 136) ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s
+
+stable_test_EXIT=0
+=== msrv_test
+warning: unused manifest key: package.autolib
+   Compiling interval-core v0.1.4
+   Compiling determinism-cert v0.1.4
+   Compiling fidelity-cert v0.1.2
+   Compiling honest-core v0.1.2
+   Compiling float-rounding-cert v0.2.1 (/home/proart/tmp/rootgate/float-rounding-cert)
+    Finished test [unoptimized + debuginfo] target(s) in 3.12s
+     Running unittests src/lib.rs (target/debug/deps/float_rounding_cert-93be7d5fb5b811ff)
+
+running 2 tests
+test bits::tests::e4_orders_differ_by_four_float32_ulps ... ok
+test bits::tests::hex_width_canonicalises_the_e4_words ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/measure.rs (target/debug/deps/float_rounding_cert_measure-ae04994425066352)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/arms_020.rs (target/debug/deps/arms_020-900607bd0b5e5257)
+
+running 9 tests
+test prereg_020_digest_matches_the_frozen_file ... ok
+test k_wrong_planted_fixture_fails_and_forged_pass_is_refused ... ok
+test k_r2_second_fixture_is_decided_with_denominators ... ok
+test k_flop_counts_rederived_twice_are_byte_identical ... ok
+test k_tf_every_pinned_case_is_compared_and_the_planted_vector_fails ... ok
+test k_ctrl_e4_control_still_discriminates_with_both_denominators ... ok
+test a_forged_gpu_replay_pass_is_refused ... ok
+test k_gpu_replay_stays_could_not_look ... ok
+test the_020_certificate_rederives ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.55s
+
+     Running tests/certificate.rs (target/debug/deps/certificate-ddaf9786dc545b7a)
+
+running 20 tests
+test hex_width_is_not_a_device_disagreement ... ok
+test the_crate_forbids_unsafe_code_and_declares_its_msrv ... ok
+test prereg_digest_matches_the_frozen_file ... ok
+test k_o4_a_vacuous_enclosure_is_refused ... ok
+test the_seeds_reproduce_the_e4_input_and_the_two_documented_orders ... ok
+test pinned_arm_envelope_opens ... ok
+test k_a1_claim_b_as_the_result_is_refused ... ok
+test k_s1_ieee_full_conformance_wording_is_refused ... ok
+test a_tampered_integrity_digest_is_refused ... ok
+test a_missing_spec_field_is_refused ... ok
+test k_s4_certify_block_cited_as_a_reduction_certificate_is_refused ... ok
+test stored_order_sensitivity_without_rederivation_is_refused ... ok
+test k_s2_an_f32_abs_arm_is_refused ... ok
+test k_s3_an_unscaled_enclosure_is_refused ... ok
+test k_o1_a_bitwise_pass_on_the_unpinned_pair_is_refused ... ok
+test the_genuine_record_verifies_and_the_control_fails_bitwise ... ok
+test k_ctrl_the_e4_control_must_discriminate ... ok
+test k_o3_float64_ulps_are_refused_as_float32_ulps ... ok
+test k_o2_order_sensitivity_without_the_frozen_denominator_is_refused ... ok
+test k_r1_hex_width_is_canonical_and_a_real_disagreement_is_kept ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.68s
+
+   Doc-tests float_rounding_cert
+
+running 2 tests
+test src/lib.rs - (line 28) ... ok
+test src/lib.rs - ReadmeDoctests (line 136) ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.72s
+
+msrv_test_EXIT=0
+=== clippy1101
+    Checking interval-core v0.1.4
+    Checking determinism-cert v0.1.4
+    Checking fidelity-cert v0.1.2
+    Checking honest-core v0.1.2
+    Checking float-rounding-cert v0.2.1 (/home/proart/tmp/rootgate/float-rounding-cert)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+clippy1101_EXIT=0
+=== fmt
+fmt_EXIT=0
+SUMMARY float-rounding-cert feat=none stable=0 msrv=0 clippy=0 fmt=0 prereg=0

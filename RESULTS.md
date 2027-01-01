@@ -1,7 +1,8 @@
 # float-rounding-cert 0.2.0 — RESULTS
 
-Unpublished candidate. Root gates and publishes. crates.io still serves
-float-rounding-cert 0.1.0. Main was not touched.
+Published. Root gates and publishes. crates.io serves float-rounding-cert
+0.2.0; at the 0.2.0 gate this candidate was unpublished and crates.io still
+served 0.1.0. Main was not touched.
 
 ## 0. Pre-registration
 
